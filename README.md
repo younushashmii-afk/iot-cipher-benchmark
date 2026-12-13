@@ -1,86 +1,236 @@
 # Benchmarking Lightweight Ciphers on IoT Devices for Secure Sensor Data
 
-Academic project benchmarking **RECTANGLE-80**, **LED-128**, and **AES-128** (baseline) in CTR mode on a Raspberry Pi, with a live web dashboard for demonstration.
+Academic project benchmarking **RECTANGLE-80**, **LED-128**, and **AES-128** (baseline) in CTR mode on a Raspberry Pi, with a live web dashboard for demonstration and analysis.
+
+---
+
+## Project Architecture
+
+![Project Architecture](docs/images/architecture.png)
+
+The system runs on a **Raspberry Pi VM** (192.168.26.132) accessible from a **Kali Linux host**. The Flask web server serves a responsive dashboard that provides encryption/decryption, benchmarking, sensor simulation, and security analysis — all in the browser.
+
+---
 
 ## Ciphers Implemented
 
-| Cipher | Block Size | Key Size | Rounds | Type |
-|--------|-----------|----------|--------|------|
-| RECTANGLE-80 | 64-bit | 80-bit | 25 | SPN bit-slice |
-| LED-128 | 64-bit | 128-bit | 48 (12 steps) | Nibble-oriented SPN |
-| AES-128 | 128-bit | 128-bit | 10 | SPN (baseline) |
+| Cipher | Block Size | Key Size | Rounds | Type | Security Margin |
+|--------|-----------|----------|--------|------|----------------|
+| RECTANGLE-80 | 64-bit | 80-bit | 25 | SPN bit-slice | 44% |
+| LED-128 | 64-bit | 128-bit | 48 (12 steps) | Nibble-oriented SPN | 67% |
+| AES-128 | 128-bit | 128-bit | 10 | SPN (NIST standard) | 60% |
 
-All ciphers operate in **CTR (Counter) mode**, turning them into stream ciphers for arbitrary-length data.
+All ciphers operate in **CTR (Counter) mode**, turning them into stream ciphers for arbitrary-length data encryption.
 
-## Features
+### CTR Mode Operation
 
-- **Test-vector validation** for all three ciphers
-- **Live benchmarking** — execution time, throughput, peak RAM, code size, energy estimate
-- **Sensor-to-receiver demo** — simulated temperature/humidity sensor with encrypted SSE streaming
-- **File encryption/decryption** — upload images, text, DOCX, PDF; download encrypted `.enc` files
-- **Security analysis** — known attacks table, security margins, recommendation guide
-- **Interactive charts** — Chart.js bar charts, radar chart, live sensor graphs
+![CTR Mode](docs/images/ctr_mode.png)
+
+In CTR mode, the block cipher encrypts `Nonce || Counter` to produce a keystream block. The plaintext is XORed with this keystream. The same operation is used for both encryption and decryption, and any block can be decrypted independently (random access).
+
+### RECTANGLE-80 Structure
+
+![RECTANGLE Structure](docs/images/rectangle_structure.png)
+
+RECTANGLE is a lightweight block cipher designed for constrained devices. It uses a bit-slice approach with a 4-bit S-box applied column-wise (SubColumn), followed by row rotations (ShiftRow). The key schedule rotates the 80-bit key left by 8 bits, applies the S-box to the top nibble, and XORs the round counter.
+
+### LED-128 Structure
+
+![LED Structure](docs/images/led_structure.png)
+
+LED (Lightweight Encryption Device) uses a nibble-oriented SPN structure with no key schedule — the 128-bit key is XORed directly every 4 rounds. Each round applies the PRESENT S-box (SubCells), row-wise nibble rotations (ShiftRows), and an MDS matrix multiplication over GF(2^4) for diffusion (MixColumnsSerial).
+
+---
+
+## Raspberry Pi Deployment
+
+![Deployment Architecture](docs/images/deployment.png)
+
+### Target Device Specifications
+
+| Property | Value |
+|----------|-------|
+| Device | Raspberry Pi (VM) |
+| OS | Debian 4.19 (ARM) |
+| RAM | 4 GB |
+| CPU | 2 cores |
+| Python | 3.7.3 |
+| IP Address | 192.168.26.132 |
+| SSH Port | 22 |
+| App Port | 5000 |
+
+### Installation on Raspberry Pi
+
+```bash
+# 1. SSH into the Raspberry Pi
+ssh pi@192.168.26.132
+# password: toor
+
+# 2. Create the application directory
+mkdir -p ~/crypto_app/templates
+
+# 3. Copy application files (from Kali host)
+scp iot_crypto_app/ciphers.py pi@192.168.26.132:~/crypto_app/
+scp iot_crypto_app/app.py pi@192.168.26.132:~/crypto_app/
+scp iot_crypto_app/templates/index.html pi@192.168.26.132:~/crypto_app/templates/
+
+# 4. Install dependencies on the Pi
+ssh pi@192.168.26.132 "pip3 install flask psutil pycrypto"
+
+# 5. Run the application
+ssh pi@192.168.26.132 "cd ~/crypto_app && python3 app.py"
+```
+
+### Remote Management Scripts
+
+**Start the application:**
+```bash
+./start_app.sh
+```
+This script SSHs into the Pi, kills any existing instance, starts the Flask app in the background, and verifies it responds with HTTP 200.
+
+**Stop the application:**
+```bash
+./stop_app.sh
+```
+This script sends a kill signal via SSH, verifies the port is no longer listening, and force-kills as a fallback if needed.
+
+---
+
+## Web Application Dashboard
+
+![Web Application Structure](docs/images/webapp_structure.png)
+
+Access the dashboard at **http://192.168.26.132:5000** from your browser.
+
+### Tab 1: Encrypt / Decrypt
+
+- **Text encryption** with real-time metrics (time, throughput, blocks processed)
+- **Compare All** button for side-by-side cipher comparison
+- **File encryption**: Upload any file (image, text, DOCX, PDF) → encrypt → download `.enc` file
+- **File decryption**: Upload `.enc` file → auto-detects cipher and nonce → download original file
+
+### File Encryption Flow
+
+![File Encryption Flow](docs/images/file_encryption_flow.png)
+
+The `.enc` file format is self-contained with an `IOTC` magic header containing the cipher name, nonce, and original filename — so decryption is fully automatic.
+
+### Tab 2: Benchmarks
+
+- Configure number of rounds and message size
+- Results table with: execution time, throughput, blocks/sec, peak RAM, code size, energy estimate
+- Five interactive charts: time comparison, throughput, RAM usage, energy consumption, radar overview
+
+### Benchmark Results
+
+![Benchmark Charts](docs/images/benchmark_charts.png)
+
+### Tab 3: Sensor Demo
+
+![Sensor Pipeline](docs/images/sensor_pipeline.png)
+
+- **Live SSE streaming** of simulated temperature and humidity readings
+- Animated pipeline visualization: Sensor → Encrypt → Transmit → Decrypt → Display
+- Real-time charts for temperature data and encrypt/decrypt timing
+- Scrollable packet log showing each encrypted/decrypted reading
+- Integrity verification: each decrypted reading is checked against the original
+
+### Tab 4: Security Analysis
+
+- **Cipher specifications table** with block size, key size, rounds, structure details
+- **Known attacks table**: differential, linear, related-key, algebraic, side-channel — per cipher
+- **Security margins**: RECTANGLE 44%, LED 67%, AES 60%
+- **Recommendation guide** with use-case specific advice
+- **Decision matrix** with star ratings: speed, memory, security, standardisation, SCA resistance, IoT suitability
+
+---
 
 ## Project Structure
 
 ```
+iot-cipher-benchmark/
 ├── iot_crypto_app/
-│   ├── ciphers.py          # RECTANGLE, LED, AES implementations + CTR mode
-│   ├── app.py              # Flask web server (benchmarks, sensor demo, file enc/dec)
+│   ├── ciphers.py              # RECTANGLE, LED, AES implementations + CTR mode
+│   ├── app.py                  # Flask web server (all API endpoints)
 │   ├── templates/
-│   │   └── index.html      # Web dashboard (Bootstrap 4 + Chart.js)
-│   └── USAGE.txt           # Usage documentation
-├── start_app.sh            # Start the app on Raspberry Pi via SSH
-├── stop_app.sh             # Stop the app on Raspberry Pi via SSH
-├── IoT_Cipher_Benchmark_Report.docx      # Detailed assignment report
-├── IoT_Cipher_Benchmark_Presentation.pptx # Class presentation
-├── Salsa20_AES128_Lab_Solutions.ipynb     # Salsa20 vs AES-128 lab notebook
-├── benchmark.py            # Standalone benchmark script
-├── compact_crypto.py       # Reference cipher implementations
-├── sensor_demo.py          # Standalone sensor demo script
-└── test_vectors.py         # Standalone test vector validation
+│   │   └── index.html          # Web dashboard (Bootstrap 4 + Chart.js)
+│   └── USAGE.txt               # Detailed usage documentation
+├── docs/
+│   └── images/                 # Architecture and flow diagrams
+│       ├── architecture.png    # Overall project architecture
+│       ├── ctr_mode.png        # CTR mode operation diagram
+│       ├── rectangle_structure.png  # RECTANGLE cipher internals
+│       ├── led_structure.png   # LED cipher internals
+│       ├── sensor_pipeline.png # Sensor-to-receiver flow
+│       ├── file_encryption_flow.png # File enc/dec flow
+│       ├── webapp_structure.png     # Dashboard tab structure
+│       ├── deployment.png      # Pi deployment architecture
+│       └── benchmark_charts.png     # Benchmark result charts
+├── start_app.sh                # Launch app on Pi via SSH
+├── stop_app.sh                 # Stop app on Pi via SSH
+├── benchmark.py                # Standalone benchmark script
+├── compact_crypto.py           # Reference cipher implementations
+├── sensor_demo.py              # Standalone sensor demo
+├── test_vectors.py             # Test vector validation
+└── results/
+    ├── benchmark.csv           # Benchmark data
+    ├── benchmark.png           # Benchmark chart
+    └── report.md               # Benchmark report
 ```
+
+---
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Dashboard web interface |
+| `/api/ciphers` | GET | List available ciphers |
+| `/api/test-vectors` | GET | Run test vector validation |
+| `/api/encrypt` | POST | Encrypt text data |
+| `/api/decrypt` | POST | Decrypt text data |
+| `/api/benchmark` | POST | Run benchmarks |
+| `/api/compare` | POST | Compare all ciphers |
+| `/api/encrypt-file` | POST | Encrypt uploaded file |
+| `/api/decrypt-file` | POST | Decrypt .enc file |
+| `/api/sensor/stream` | GET | SSE sensor data stream |
+| `/api/device-info` | GET | Raspberry Pi specs |
+
+---
 
 ## Quick Start
 
-### On Raspberry Pi (target device)
-
+### Option 1: Remote (from Kali)
 ```bash
-# SSH into the Pi
+./start_app.sh                           # Start on Pi
+# Open http://192.168.26.132:5000 in browser
+./stop_app.sh                            # Stop when done
+```
+
+### Option 2: Directly on Pi
+```bash
 ssh pi@192.168.26.132
-
-# Navigate to the app
 cd ~/crypto_app
-
-# Install dependencies
-pip3 install flask psutil pycrypto
-
-# Run the application
-python3 app.py
+python3 app.py                           # Runs on port 5000
 ```
 
-Access the dashboard at `http://192.168.26.132:5000` from your browser.
-
-### From Kali Linux (remote management)
-
+### Option 3: Standalone scripts
 ```bash
-# Start the app
-./start_app.sh
-
-# Stop the app
-./stop_app.sh
+python3 test_vectors.py                  # Validate all ciphers
+python3 benchmark.py --rounds 200        # Run benchmarks
+python3 sensor_demo.py --once            # Single sensor reading
 ```
 
-## Target Device
+---
 
-- **Raspberry Pi** (Debian 4.19, ARM, 4GB RAM)
-- Python 3.7.3
-- Flask 1.0.2
+## Technologies Used
 
-## Deliverables
-
-1. Cipher implementations with test-vector validation
-2. Benchmarking results with tables and charts
-3. Sensor-to-receiver encrypted demo
-4. Security and performance analysis
-5. Final report and recommendation guide
+| Component | Technology |
+|-----------|-----------|
+| Backend | Python 3.7, Flask 1.0.2 |
+| Frontend | Bootstrap 4, Chart.js 3.9, jQuery 3.5 |
+| Crypto (AES) | PyCrypto / cryptography library |
+| Streaming | Server-Sent Events (SSE) |
+| Profiling | tracemalloc, time.perf_counter |
+| Deployment | SSH, sshpass |

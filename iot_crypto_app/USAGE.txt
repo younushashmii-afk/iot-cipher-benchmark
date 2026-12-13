@@ -1,73 +1,225 @@
 ============================================================
-  IoT Lightweight Cipher Benchmark - Start/Stop Guide
+  IoT Lightweight Cipher Benchmark - Complete Usage Guide
 ============================================================
 
-Raspberry Pi VM:  192.168.26.132
-Username:         pi
-Password:         toor
-App Directory:    /home/pi/crypto_app/
-Web URL:          http://192.168.26.132:5000
-
-------------------------------------------------------------
-  STEP 1: SSH into the Raspberry Pi
+PROJECT OVERVIEW
 ------------------------------------------------------------
 
-  ssh pi@192.168.26.132
+  This application benchmarks three lightweight ciphers for
+  IoT device security on a Raspberry Pi:
 
-  (Enter password: toor)
+    1. RECTANGLE-80  - 64-bit block, 80-bit key, 25 rounds
+    2. LED-128       - 64-bit block, 128-bit key, 48 rounds
+    3. AES-128       - 128-bit block, 128-bit key (baseline)
 
-------------------------------------------------------------
-  STEP 2: START the Application
-------------------------------------------------------------
+  All ciphers use CTR (Counter) mode for stream encryption.
+  The web dashboard provides live encryption/decryption,
+  benchmarking, sensor simulation, and security analysis.
 
-  cd /home/pi/crypto_app
-  python3 app.py
+============================================================
+  ENVIRONMENT
+============================================================
 
-  You will see:
-    === IoT Lightweight Cipher Benchmark ===
-    Running test vector validation...
-      RECTANGLE-80: PASS
-      LED-64/128: PASS
-      AES-128: PASS
-    Starting web server on http://0.0.0.0:5000
+  Raspberry Pi VM:  192.168.26.132
+  Username:         pi
+  Password:         toor
+  App Directory:    /home/pi/crypto_app/
+  Web URL:          http://192.168.26.132:5000
+  Python Version:   3.7.3
+  Flask Version:    1.0.2
 
-  Now open in your browser:
+============================================================
+  STARTING THE APPLICATION
+============================================================
+
+  OPTION A: Using the start script (from Kali Linux)
+  --------------------------------------------------
+
+    ./start_app.sh
+
+    This script will:
+      1. Kill any existing instance on the Pi
+      2. SSH into the Pi and start the app in background
+      3. Verify the app responds with HTTP 200
+
+  OPTION B: Manual SSH start (foreground)
+  --------------------------------------------------
+
+    ssh pi@192.168.26.132
+    cd /home/pi/crypto_app
+    python3 app.py
+
+    You will see:
+      === IoT Lightweight Cipher Benchmark ===
+      Running test vector validation...
+        RECTANGLE-80: PASS
+        LED-64/128:   PASS
+        AES-128:      PASS
+      Starting web server on http://0.0.0.0:5000
+
+  OPTION C: Manual SSH start (background)
+  --------------------------------------------------
+
+    ssh pi@192.168.26.132
+    cd /home/pi/crypto_app
+    nohup python3 app.py > server.log 2>&1 &
+
+    To view logs: tail -f /home/pi/crypto_app/server.log
+
+  Then open in your browser:
     http://192.168.26.132:5000
 
-  NOTE: This runs in the foreground. The terminal will
-  show request logs as you use the app.
+============================================================
+  STOPPING THE APPLICATION
+============================================================
 
-------------------------------------------------------------
-  STEP 2 (Alternative): START in Background
-------------------------------------------------------------
+  OPTION A: Using the stop script (from Kali Linux)
+  --------------------------------------------------
 
-  If you want to keep using the terminal after starting:
+    ./stop_app.sh
 
-  cd /home/pi/crypto_app
-  nohup python3 app.py > server.log 2>&1 &
+  OPTION B: Manual stop
+  --------------------------------------------------
 
-  This runs the app in the background. To see logs:
+    If foreground:  Press Ctrl+C
+    If background:  pkill -f 'python3.*app.py'
 
-  tail -f /home/pi/crypto_app/server.log
+    Verify: ps aux | grep app.py
 
-------------------------------------------------------------
-  STEP 3: STOP the Application
-------------------------------------------------------------
+============================================================
+  USING THE WEB DASHBOARD
+============================================================
 
-  If running in foreground:
-    Press Ctrl+C in the terminal
+  The dashboard has 4 tabs:
 
-  If running in background:
-    pkill -f 'python3.*app.py'
+  TAB 1: ENCRYPT / DECRYPT
+  --------------------------------------------------
 
-  To verify it stopped:
-    ps aux | grep app.py
+    Text Encryption:
+      1. Select a cipher (RECTANGLE / LED / AES)
+      2. Type or paste text in the input box
+      3. Click "Encrypt" to see the ciphertext (hex)
+      4. Click "Decrypt" to recover the original text
+      5. Live metrics show time, throughput, blocks
 
-    (Should only show the grep command itself, not python3)
+    Compare All Ciphers:
+      1. Enter text in the input box
+      2. Click "Compare All" to encrypt with all three
+         ciphers simultaneously and see side-by-side results
 
-------------------------------------------------------------
+    File Encryption:
+      1. Click "Choose File" and select any file
+         (supports: images, text, DOCX, PDF, any binary)
+      2. Select the cipher to use
+      3. Click "Encrypt & Download"
+      4. A .enc file will be downloaded to your computer
+
+    File Decryption:
+      1. Click "Choose File" and select a .enc file
+      2. The cipher and nonce are auto-detected from
+         the file header - no need to remember settings
+      3. Click "Decrypt & Download"
+      4. The original file is restored with its filename
+
+  TAB 2: BENCHMARKS
+  --------------------------------------------------
+
+    1. Set the number of benchmark rounds (default: 100)
+    2. Set the message size in bytes (default: 1024)
+    3. Click "Run Benchmark"
+    4. Results appear in a table with columns:
+       - Encryption Time (microseconds per block)
+       - Throughput (kilobits per second)
+       - Blocks per Second
+       - Peak RAM Usage (kilobytes)
+       - Code Size (bytes, proxy for flash usage)
+       - Energy Estimate (millijoules)
+    5. Five charts are generated:
+       - Time comparison bar chart
+       - Throughput bar chart
+       - RAM usage bar chart
+       - Energy consumption bar chart
+       - Radar chart (overall cipher comparison)
+
+  TAB 3: SENSOR DEMO
+  --------------------------------------------------
+
+    1. Select a cipher for the sensor communication
+    2. Set the update interval (milliseconds) and count
+    3. Click "Start Sensor"
+    4. Watch the live pipeline animation:
+       Sensor -> Encrypt -> Transmit -> Decrypt -> Display
+    5. Temperature and timing charts update in real-time
+    6. The packet log shows each reading with:
+       - Original sensor data (JSON)
+       - Encrypted bytes (hex)
+       - Decrypted data (verified against original)
+       - Timing for encrypt and decrypt operations
+    7. Click "Stop" to end the stream
+
+  TAB 4: SECURITY ANALYSIS
+  --------------------------------------------------
+
+    View static analysis of all three ciphers:
+    - Cipher specifications (block size, key, rounds, etc.)
+    - Known attacks table with best-known attack rounds
+    - Security margins (% of rounds unbroken)
+    - Recommendation guide: which cipher for which device
+    - Decision matrix with star ratings across 6 criteria
+
+============================================================
+  API ENDPOINTS (for programmatic access)
+============================================================
+
+  GET  /                       Dashboard web UI
+  GET  /api/ciphers            List available ciphers
+  GET  /api/test-vectors       Run test vector validation
+  POST /api/encrypt            Encrypt text
+       Body: {"cipher":"rectangle","text":"hello"}
+  POST /api/decrypt            Decrypt text
+       Body: {"cipher":"rectangle","hex":"...","nonce":"..."}
+  POST /api/benchmark          Run benchmarks
+       Body: {"rounds":100,"msg_bytes":1024}
+  POST /api/compare            Compare all ciphers
+       Body: {"text":"hello"}
+  POST /api/encrypt-file       Encrypt file (multipart)
+       Form: file=@photo.jpg, cipher=rectangle
+  POST /api/decrypt-file       Decrypt .enc file (multipart)
+       Form: file=@photo.jpg.enc
+  GET  /api/sensor/stream      SSE sensor stream
+       Params: ?cipher=rectangle&interval=1000&count=50
+  GET  /api/device-info        Raspberry Pi specifications
+
+============================================================
+  FILE FORMAT: .enc (IOTC Encrypted File)
+============================================================
+
+  The encrypted file format is self-contained:
+
+  Offset   Size     Content
+  ------   ------   ---------------------
+  0        4 bytes  Magic: "IOTC"
+  4        1 byte   Version: 0x01
+  5        1 byte   Cipher name length (N)
+  6        N bytes  Cipher name (e.g., "rectangle")
+  6+N      1 byte   Nonce length (M)
+  7+N      M bytes  Nonce (random, unique per file)
+  7+N+M    2 bytes  Original filename length (F)
+  9+N+M    F bytes  Original filename
+  9+N+M+F  ...      Encrypted data (ciphertext)
+
+  This means decryption automatically knows which cipher
+  and nonce were used, and restores the original filename.
+
+============================================================
   QUICK REFERENCE (Copy-Paste Commands)
-------------------------------------------------------------
+============================================================
+
+  # Start from Kali (automated):
+  ./start_app.sh
+
+  # Stop from Kali (automated):
+  ./stop_app.sh
 
   # SSH in and start (foreground):
   ssh pi@192.168.26.132
@@ -77,33 +229,48 @@ Web URL:          http://192.168.26.132:5000
   ssh pi@192.168.26.132
   cd /home/pi/crypto_app && nohup python3 app.py > server.log 2>&1 &
 
-  # Stop (from any SSH session):
-  ssh pi@192.168.26.132
-  pkill -f 'python3.*app.py'
-
-  # One-liner from Kali (start in background):
-  sshpass -p 'toor' ssh pi@192.168.26.132 'cd /home/pi/crypto_app && nohup python3 app.py > server.log 2>&1 &'
+  # One-liner from Kali (start):
+  sshpass -p 'toor' ssh pi@192.168.26.132 \
+    'cd /home/pi/crypto_app && nohup python3 app.py > server.log 2>&1 &'
 
   # One-liner from Kali (stop):
-  sshpass -p 'toor' ssh pi@192.168.26.132 'pkill -f "python3.*app.py"'
+  sshpass -p 'toor' ssh pi@192.168.26.132 \
+    'pkill -f "python3.*app.py"'
 
-------------------------------------------------------------
+  # Test from command line:
+  curl http://192.168.26.132:5000/api/test-vectors
+  curl -X POST http://192.168.26.132:5000/api/encrypt \
+    -H 'Content-Type: application/json' \
+    -d '{"cipher":"rectangle","text":"Hello IoT"}'
+
+============================================================
   TROUBLESHOOTING
-------------------------------------------------------------
+============================================================
 
   Problem: "Address already in use"
-  Solution: Another instance is already running. Stop it first:
+  Solution: Another instance is running. Stop it first:
     pkill -f 'python3.*app.py'
-    Then start again.
 
   Problem: Cannot connect from browser
-  Solution: Make sure you are on the same network.
-    From Kali, test: curl http://192.168.26.132:5000
-    If no response, check the Pi is reachable: ping 192.168.26.132
+  Solution: Check network connectivity:
+    ping 192.168.26.132
+    curl http://192.168.26.132:5000
+    If the Pi is unreachable, verify the VM is running.
 
-  Problem: Module not found error
-  Solution: Make sure you are in the correct directory:
-    cd /home/pi/crypto_app
-    ls  (should show app.py and ciphers.py)
+  Problem: "Module not found" error
+  Solution: Install missing dependencies:
+    pip3 install flask psutil pycrypto
+    If pycrypto fails, install cryptography instead:
+    pip3 install cryptography
+
+  Problem: SSH connection refused
+  Solution: The Pi VM may not have started SSH yet.
+    Wait 30 seconds after booting, then retry.
+    Verify: nc -z 192.168.26.132 22
+
+  Problem: Slow encryption on LED cipher
+  Solution: LED-128 has 48 rounds (vs 25 for RECTANGLE),
+    so it is naturally slower in pure Python. This is
+    expected and demonstrates the speed/security trade-off.
 
 ============================================================
