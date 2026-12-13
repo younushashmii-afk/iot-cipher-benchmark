@@ -1,0 +1,109 @@
+============================================================
+  IoT Lightweight Cipher Benchmark - Start/Stop Guide
+============================================================
+
+Raspberry Pi VM:  192.168.26.132
+Username:         pi
+Password:         toor
+App Directory:    /home/pi/crypto_app/
+Web URL:          http://192.168.26.132:5000
+
+------------------------------------------------------------
+  STEP 1: SSH into the Raspberry Pi
+------------------------------------------------------------
+
+  ssh pi@192.168.26.132
+
+  (Enter password: toor)
+
+------------------------------------------------------------
+  STEP 2: START the Application
+------------------------------------------------------------
+
+  cd /home/pi/crypto_app
+  python3 app.py
+
+  You will see:
+    === IoT Lightweight Cipher Benchmark ===
+    Running test vector validation...
+      RECTANGLE-80: PASS
+      LED-64/128: PASS
+      AES-128: PASS
+    Starting web server on http://0.0.0.0:5000
+
+  Now open in your browser:
+    http://192.168.26.132:5000
+
+  NOTE: This runs in the foreground. The terminal will
+  show request logs as you use the app.
+
+------------------------------------------------------------
+  STEP 2 (Alternative): START in Background
+------------------------------------------------------------
+
+  If you want to keep using the terminal after starting:
+
+  cd /home/pi/crypto_app
+  nohup python3 app.py > server.log 2>&1 &
+
+  This runs the app in the background. To see logs:
+
+  tail -f /home/pi/crypto_app/server.log
+
+------------------------------------------------------------
+  STEP 3: STOP the Application
+------------------------------------------------------------
+
+  If running in foreground:
+    Press Ctrl+C in the terminal
+
+  If running in background:
+    pkill -f 'python3.*app.py'
+
+  To verify it stopped:
+    ps aux | grep app.py
+
+    (Should only show the grep command itself, not python3)
+
+------------------------------------------------------------
+  QUICK REFERENCE (Copy-Paste Commands)
+------------------------------------------------------------
+
+  # SSH in and start (foreground):
+  ssh pi@192.168.26.132
+  cd /home/pi/crypto_app && python3 app.py
+
+  # SSH in and start (background):
+  ssh pi@192.168.26.132
+  cd /home/pi/crypto_app && nohup python3 app.py > server.log 2>&1 &
+
+  # Stop (from any SSH session):
+  ssh pi@192.168.26.132
+  pkill -f 'python3.*app.py'
+
+  # One-liner from Kali (start in background):
+  sshpass -p 'toor' ssh pi@192.168.26.132 'cd /home/pi/crypto_app && nohup python3 app.py > server.log 2>&1 &'
+
+  # One-liner from Kali (stop):
+  sshpass -p 'toor' ssh pi@192.168.26.132 'pkill -f "python3.*app.py"'
+
+------------------------------------------------------------
+  TROUBLESHOOTING
+------------------------------------------------------------
+
+  Problem: "Address already in use"
+  Solution: Another instance is already running. Stop it first:
+    pkill -f 'python3.*app.py'
+    Then start again.
+
+  Problem: Cannot connect from browser
+  Solution: Make sure you are on the same network.
+    From Kali, test: curl http://192.168.26.132:5000
+    If no response, check the Pi is reachable: ping 192.168.26.132
+
+  Problem: Module not found error
+  Solution: Make sure you are in the correct directory:
+    cd /home/pi/crypto_app
+    ls  (should show app.py and ciphers.py)
+
+============================================================
