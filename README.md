@@ -163,6 +163,60 @@ The `.enc` file format is self-contained with an `IOTC` magic header containing 
 
 ---
 
+## Running Application Screenshots
+
+Screenshots captured from the live application running on Raspberry Pi with real benchmark data.
+
+### Dashboard — Encrypt/Decrypt Tab
+
+![Dashboard](docs/screenshots/01_dashboard.png)
+
+The main dashboard showing text encryption/decryption, file upload encryption, and test vector validation with all three ciphers passing.
+
+### Test Vector Validation
+
+![Test Vectors](docs/screenshots/02_test_vectors.png)
+
+All three cipher implementations validated against known test vectors. RECTANGLE-80 produces `96abe609ec1f32f0`, LED-64/128 produces `e7d09dfc73906eb7`, and AES-128 produces `fde4fbae4a09e020eff722969f83832b`.
+
+### Benchmark Results Table
+
+![Benchmark Table](docs/screenshots/03_benchmark_table.png)
+
+Benchmark results from 100 rounds of encrypting 64-byte messages on the Raspberry Pi, showing time per block, throughput, blocks/sec, peak RAM, and energy estimate for each cipher.
+
+### Benchmark Comparison Charts
+
+![Benchmark Charts](docs/screenshots/04_benchmark_charts.png)
+
+Side-by-side bar charts comparing encryption time (us/block), throughput (kbps), and peak RAM (KB). AES-128 is fastest due to its C library backend. RECTANGLE-80 is significantly faster than LED-128 in pure Python.
+
+### Cipher Comparison Radar
+
+![Radar Chart](docs/screenshots/05_radar_chart.png)
+
+Multi-dimensional radar chart comparing all three ciphers across speed, throughput, low RAM usage, low energy consumption, and security level. Each cipher has distinct strengths.
+
+### Compare All — Side-by-Side Encryption
+
+![Compare All](docs/screenshots/06_compare_all.png)
+
+Encrypting the same IoT sensor reading with all three ciphers simultaneously. Shows each cipher's ciphertext output, encryption time, and block count. LED-128 is the slowest (222ms) while AES-128 is fastest (99us).
+
+### Security Analysis
+
+![Security Analysis](docs/screenshots/07_security_analysis.png)
+
+Known attacks table showing best-known attack rounds for each cipher type (differential, linear, related-key, algebraic, side-channel) with security margins: RECTANGLE 44%, LED 67%, AES 60%.
+
+### Sensor Demo — Live Encrypted Stream
+
+![Sensor Demo](docs/screenshots/08_sensor_demo.png)
+
+Live encrypted temperature sensor stream using RECTANGLE-80. Shows real-time temperature readings and per-packet encrypt/decrypt timing.
+
+---
+
 ## Project Structure
 
 ```
