@@ -119,12 +119,29 @@ The `.enc` file format is self-contained with an `IOTC` magic header containing 
 ### Tab 2: Benchmarks
 
 - Configure number of rounds and message size
-- Results table with: execution time, throughput, blocks/sec, peak RAM, code size, energy estimate
+- Results table with all metrics explained below
 - Five interactive charts: time comparison, throughput, RAM usage, energy consumption, radar overview
 
 ### Benchmark Results
 
 ![Benchmark Charts](docs/images/benchmark_charts.png)
+
+### Benchmark Metrics Explained
+
+| Metric | Unit | What It Measures | How It's Calculated |
+|--------|------|-----------------|---------------------|
+| **Time (us/block)** | Microseconds | Time to encrypt one cipher block | `total_elapsed × 1,000,000 / total_blocks` — lower is faster |
+| **Throughput (kbps)** | Kilobits/sec | Data encrypted per second | `(msg_size × rounds × 8) / elapsed / 1000` — higher is better |
+| **Blocks/sec** | Count | Cipher blocks processed per second | `total_blocks / elapsed` — higher is better |
+| **Peak RAM (KB)** | Kilobytes | Maximum memory used during encryption | Measured with Python `tracemalloc` — lower suits constrained devices |
+| **Code Size (bytes)** | Bytes | Cipher implementation file size | `os.path.getsize('ciphers.py')` — proxy for flash/ROM usage on MCUs |
+| **Energy (mJ)** | Millijoules | Estimated energy consumed | `elapsed × power_mw / 1000` at assumed 250 mW — estimate, not hardware measurement |
+
+**Why these metrics matter for IoT:**
+- **Time/Throughput** — Real-time sensor nodes need fast encryption to avoid delays
+- **Peak RAM** — IoT devices (Arduino, ESP32) have as little as 2–32 KB of RAM
+- **Code Size** — Flash memory on microcontrollers is typically 32–256 KB
+- **Energy** — Battery-powered sensors must minimise energy per encrypted packet to extend battery life
 
 ### Tab 3: Sensor Demo
 
