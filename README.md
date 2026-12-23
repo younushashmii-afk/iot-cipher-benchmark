@@ -217,6 +217,79 @@ Live encrypted temperature sensor stream using RECTANGLE-80. Shows real-time tem
 
 ---
 
+## Detailed Cipher Comparison: S-box, MixColumns & Practical Implementations
+
+### S-box Operation Comparison
+
+| Aspect | RECTANGLE-80 | LED-128 | AES-128 |
+|--------|-------------|---------|---------|
+| **S-box size** | 4-bit → 4-bit (16 entries) | 4-bit → 4-bit (16 entries) | 8-bit → 8-bit (256 entries) |
+| **Application** | Column-wise (SubColumn) | Nibble-wise (SubCells) | Byte-wise (SubBytes) |
+| **Origin** | Custom bit-slice optimised | PRESENT cipher S-box | GF(2^8) inverse + affine |
+| **Lookup table size** | 16 bytes | 16 bytes | 256 bytes |
+
+**RECTANGLE S-box** operates column-wise: the 64-bit state is 4 rows × 16 bits. For each of the 16 column positions, one bit is extracted from each row (4 bits), passed through the S-box, and the 4 output bits are written back. This "bit-slice" approach enables 16 parallel S-box evaluations in hardware using simple bitwise operations.
+
+**LED S-box** operates nibble-wise: the 64-bit state is split into 16 × 4-bit nibbles, and the PRESENT S-box is applied independently to each nibble. This is simpler than RECTANGLE's column extraction but still requires only a 16-entry lookup table.
+
+**AES S-box** operates byte-wise: each of the 16 bytes in the 128-bit state is substituted using a 256-entry table derived from the multiplicative inverse in GF(2^8) followed by an affine transformation. This provides the strongest non-linearity but requires 16× more storage.
+
+### MixColumns Comparison
+
+| Aspect | RECTANGLE-80 | LED-128 | AES-128 |
+|--------|-------------|---------|---------|
+| **Has MixColumns?** | **NO** | **YES** | **YES** |
+| **Diffusion method** | ShiftRow (bit rotations only) | MDS matrix over GF(2^4) | MDS matrix over GF(2^8) |
+| **Operates on** | 16-bit rows | 4-bit nibbles | 8-bit bytes |
+| **Galois Field** | N/A | GF(2^4) with x⁴+x+1 | GF(2^8) with x⁸+x⁴+x³+x+1 |
+| **Branch number** | N/A | 5 (maximum) | 5 (maximum) |
+| **Hardware cost** | Zero (wire rotations) | Low (4-bit multipliers) | Medium (8-bit multipliers) |
+
+**RECTANGLE** deliberately omits MixColumns. Diffusion is achieved solely through **ShiftRow** — rotating each of the 4 rows by different amounts (0, 1, 12, 13 bits). In hardware, bit rotations cost zero gates (just wiring), making RECTANGLE extremely small in silicon. This is compensated by using 25 rounds instead of the typical 10–12.
+
+**LED** uses **MixColumnsSerial** — multiplying each column of 4 nibbles by an MDS (Maximum Distance Separable) matrix over GF(2^4):
+```
+| 4  1  2  2 |
+| 8  6  5  6 |
+| B  E  A  9 |
+| 2  2  F  B |
+```
+The larger coefficients (up to 0xF) compensate for the smaller field, ensuring maximum diffusion. The irreducible polynomial is x⁴+x+1 (binary: 0011 = decimal 3).
+
+**AES** uses **MixColumns** — multiplying each column of 4 bytes by an MDS matrix over GF(2^8):
+```
+| 2  3  1  1 |
+| 1  2  3  1 |
+| 1  1  2  3 |
+| 3  1  1  2 |
+```
+Both LED and AES achieve the maximum branch number of 5, meaning changing 1 input element guarantees at least 5 elements change in the output. LED works on 4-bit nibbles while AES works on 8-bit bytes, trading field size for implementation cost.
+
+### Practical Implementations & Use Cases
+
+| Application Domain | RECTANGLE-80 | LED-128 | AES-128 |
+|-------------------|-------------|---------|---------|
+| **RFID tags** | Yes (< 2000 GE) | Yes | No (too large) |
+| **Wireless sensor networks** | ZigBee, 6LoWPAN | Low-data-rate nodes | Gateway devices |
+| **Smart cards** | — | Transit, payment, EMV | EMV (with HW accel) |
+| **Electronic passports** | — | Identity chips | With HW support |
+| **Medical implants** | — | Pacemakers, insulin pumps | — |
+| **Wearables** | Fitness trackers | — | Smartwatches (HW accel) |
+| **Automotive** | TPMS sensors | — | ECU communication |
+| **WiFi / TLS** | — | — | WPA2/WPA3, HTTPS |
+| **Cloud / server** | — | — | Storage at rest, AWS/Azure |
+| **IoT gateways** | — | — | Raspberry Pi, ESP32 |
+
+**RECTANGLE** targets ultra-constrained devices: its bit-slice design needs only ~1600 gate equivalents, making it one of the smallest block ciphers. Ideal for RFID tags, tire pressure sensors, and wireless sensor motes where gate count and power are the primary constraints.
+
+**LED** targets high-security embedded applications: no key schedule saves RAM, and its 67% security margin is the highest of the three. The PRESENT S-box is well-studied for side-channel resistance, making LED suitable for smart cards, electronic passports, and medical implants where security must not be compromised.
+
+**AES-128** is the NIST standard deployed everywhere hardware acceleration exists. Modern CPUs (Intel AES-NI), microcontrollers (ESP32, STM32), and smartphones have dedicated AES instructions. It dominates WiFi, TLS, cloud encryption, and any device with >32 KB RAM and hardware support.
+
+**In this project**, all three are implemented in Python and deployed on a Raspberry Pi, demonstrating a real IoT sensor encryption scenario with live benchmarking.
+
+---
+
 ## Project Structure
 
 ```
