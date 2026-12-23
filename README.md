@@ -311,8 +311,15 @@ iot-cipher-benchmark/
 │       ├── webapp_structure.png     # Dashboard tab structure
 │       ├── deployment.png      # Pi deployment architecture
 │       └── benchmark_charts.png     # Benchmark result charts
-├── start_app.sh                # Launch app on Pi via SSH
-├── stop_app.sh                 # Stop app on Pi via SSH
+├── windows_scripts/            # Windows batch files for friends/portability
+│   ├── setup_and_run.bat       # First-time setup: copy files, install deps, start
+│   ├── start_app.bat           # Start the application on Pi
+│   ├── stop_app.bat            # Stop the application on Pi
+│   ├── open_dashboard.bat      # Open dashboard in browser
+│   ├── ssh_to_pi.bat           # Open SSH terminal to Pi
+│   └── README.txt              # Windows usage instructions
+├── start_app.sh                # Launch app on Pi via SSH (Linux/Kali)
+├── stop_app.sh                 # Stop app on Pi via SSH (Linux/Kali)
 ├── benchmark.py                # Standalone benchmark script
 ├── compact_crypto.py           # Reference cipher implementations
 ├── sensor_demo.py              # Standalone sensor demo
@@ -359,7 +366,18 @@ cd ~/crypto_app
 python3 app.py                           # Runs on port 5000
 ```
 
-### Option 3: Standalone scripts
+### Option 3: Windows (for exported VM)
+
+If you imported the Raspberry Pi VM on a Windows host:
+```
+1. Double-click windows_scripts\setup_and_run.bat   (first time only)
+2. Enter the Pi's IP address when prompted
+3. The script copies files, installs dependencies, and opens the dashboard
+4. Use start_app.bat / stop_app.bat for subsequent runs
+```
+Requires OpenSSH Client (built into Windows 10/11: Settings > Apps > Optional Features).
+
+### Option 4: Standalone scripts
 ```bash
 python3 test_vectors.py                  # Validate all ciphers
 python3 benchmark.py --rounds 200        # Run benchmarks
