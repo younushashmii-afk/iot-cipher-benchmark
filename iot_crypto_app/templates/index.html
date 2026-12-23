@@ -611,17 +611,23 @@ function runTestVectors() {
 // ─── Benchmark ───
 function destroyChart(name) { if(benchCharts[name]) { benchCharts[name].destroy(); delete benchCharts[name]; } }
 
-function makeBarChart(canvasId, labels, data, colors, yLabel) {
+function makeBarChart(canvasId, labels, data, colors, yLabel, useLog) {
   destroyChart(canvasId);
   const ctx = document.getElementById(canvasId).getContext('2d');
+  const yScale = useLog
+    ? { type: 'logarithmic', title: { display: true, text: yLabel, color: '#8b949e' }, ticks: { color: '#8b949e', callback: v => v.toLocaleString() }, grid: { color: '#30363d' } }
+    : { beginAtZero: true, title: { display: true, text: yLabel, color: '#8b949e' }, ticks: { color: '#8b949e' }, grid: { color: '#30363d' } };
   benchCharts[canvasId] = new Chart(ctx, {
     type: 'bar',
     data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderColor: colors, borderWidth: 1 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function(c) { return c.parsed.y.toLocaleString() + ' ' + yLabel.split('(').pop().replace(')',''); } } }
+      },
       scales: {
-        y: { beginAtZero: true, title: { display: true, text: yLabel, color: '#8b949e' }, ticks: { color: '#8b949e' }, grid: { color: '#30363d' } },
+        y: yScale,
         x: { ticks: { color: '#e6edf3' }, grid: { display: false } }
       }
     }
@@ -669,23 +675,30 @@ function runBenchmark() {
     });
     document.getElementById('bmTableBody').innerHTML = tbody;
 
-    makeBarChart('chartTime', labels, times, colors, 'Microseconds per Block');
-    makeBarChart('chartThroughput', labels, throughputs, colors, 'Throughput (kbps)');
-    makeBarChart('chartRAM', labels, rams, colors, 'Peak RAM (bytes)');
-    makeBarChart('chartEnergy', labels, energies, colors, 'Energy (mJ)');
+    makeBarChart('chartTime', labels, times, colors, 'Microseconds per Block', true);
+    makeBarChart('chartThroughput', labels, throughputs, colors, 'Throughput (kbps)', true);
+    makeBarChart('chartRAM', labels, rams, colors, 'Peak RAM (bytes)', false);
+    makeBarChart('chartEnergy', labels, energies, colors, 'Energy (mJ)', true);
 
-    // Radar chart
+    // Radar chart — log-normalised so all ciphers are visible
     destroyChart('chartRadar');
-    const maxTime = Math.max(...times), maxRam = Math.max(...rams), maxEnergy = Math.max(...energies), maxTput = Math.max(...throughputs);
+    function logNorm(vals) {
+      const logVals = vals.map(v => Math.log10(Math.max(v, 0.001)));
+      const mn = Math.min(...logVals), mx = Math.max(...logVals);
+      return mx === mn ? logVals.map(() => 50) : logVals.map(v => ((v - mn) / (mx - mn)) * 80 + 10);
+    }
+    function logNormInv(vals) {
+      const n = logNorm(vals);
+      return n.map(v => 100 - v + 10);
+    }
+    const normSpeed = logNormInv(times);
+    const normMem = logNormInv(rams);
+    const normEnergy = logNormInv(energies);
+    const normTput = logNorm(throughputs);
+    const secScores = data.results.map(r => r.cipher === 'AES-128' ? 90 : r.cipher === 'LED-64/128' ? 95 : 70);
     const radarDatasets = data.results.map((r, i) => ({
       label: r.cipher,
-      data: [
-        100 - (times[i] / maxTime * 100),  // Speed (inverted: higher = faster)
-        100 - (rams[i] / maxRam * 100),     // Memory efficiency
-        100 - (energies[i] / maxEnergy * 100), // Energy efficiency
-        throughputs[i] / maxTput * 100,       // Throughput
-        r.cipher === 'AES-128' ? 100 : r.cipher === 'LED-64/128' ? 85 : 70  // Security score
-      ],
+      data: [normSpeed[i], normMem[i], normEnergy[i], normTput[i], secScores[i]],
       borderColor: colors[i],
       backgroundColor: colors[i] + '20',
       pointBackgroundColor: colors[i],
