@@ -290,6 +290,44 @@ Both LED and AES achieve the maximum branch number of 5, meaning changing 1 inpu
 
 ---
 
+## Decision Matrix (Based on Actual Benchmark Data)
+
+Ratings derived from live benchmarks on the Raspberry Pi (64B message × 100 rounds).
+
+| Criterion | RECTANGLE-80 | LED-128 | AES-128 |
+|-----------|:---:|:---:|:---:|
+| **Speed (Software)** | ★★★☆☆ | ★☆☆☆☆ | ★★★★★ |
+| **Speed (Hardware)** | ★★★★★ | ★★★☆☆ | ★★★★★ |
+| **Memory / Code Size** | ★★★★★ | ★★★☆☆ | ★★★★☆ |
+| **Security Level** | ★★★☆☆ | ★★★★☆ | ★★★★★ |
+| **Security Margin** | ★★☆☆☆ (44%) | ★★★★☆ (67%) | ★★★☆☆ (60%) |
+| **Standardisation** | ★★☆☆☆ | ★★★☆☆ | ★★★★★ |
+| **SCA Resistance** | ★★★★☆ | ★★★★★ | ★★★☆☆ |
+| **Energy Efficiency** | ★★★★☆ | ★★☆☆☆ | ★★★★★ |
+| **IoT Suitability** | ★★★★★ | ★★★★☆ | ★★★☆☆ |
+
+### Justifications
+
+- **Speed (Software):** AES is fastest at 31 us/block due to its C library backend (PyCrypto). RECTANGLE takes 7,422 us/block in pure Python. LED is slowest at 53,470 us/block — 7× slower than RECTANGLE due to 48 rounds with MDS matrix multiplication per round.
+
+- **Speed (Hardware):** RECTANGLE's bit-slice design maps directly to hardware — row rotations cost zero gates (just wiring), making it one of the fastest lightweight ciphers in FPGA/ASIC. AES benefits from dedicated AES-NI instructions on modern CPUs. LED's MDS matrix requires 4-bit multipliers, making it costlier in hardware.
+
+- **Memory / Code Size:** RECTANGLE uses only 461 bytes of RAM and needs ~1,600 gate equivalents — the smallest footprint. AES uses 439 bytes of RAM but requires a 256-entry S-box lookup table (more ROM/flash). LED uses the most RAM at 759 bytes due to MDS computation state and 16-nibble arrays.
+
+- **Security Level:** AES provides the strongest security with a 128-bit key and 128-bit block (NIST standard, extensively cryptanalysed). LED offers 128-bit key security but is limited by its 64-bit block. RECTANGLE has only an 80-bit key — the weakest key security of the three (~2^80 brute force).
+
+- **Security Margin:** LED has the highest margin at 67% — the best known attack breaks only 16 of 48 rounds. AES has a 60% margin (best attack reaches 7 of 10 rounds). RECTANGLE has the lowest at 44% (best attack reaches 14 of 25 rounds).
+
+- **Standardisation:** AES is the NIST/ISO global standard, mandatory for government and widely adopted in industry. LED is published, peer-reviewed, and used in academic/research contexts. RECTANGLE is an academic cipher with no formal standardisation body endorsement.
+
+- **SCA Resistance:** LED uses the PRESENT S-box, specifically designed for side-channel resistance — constant-time operations with minimal data-dependent leakage. RECTANGLE's bit-slice architecture naturally resists timing-based side-channel attacks. AES requires expensive masking countermeasures to protect against power analysis and timing attacks.
+
+- **Energy Efficiency:** AES consumes only 0.0016 mJ per benchmark run (C library optimisation). RECTANGLE uses 0.74 mJ — efficient for a pure Python cipher. LED consumes 5.35 mJ — 3,300× more than AES and 7× more than RECTANGLE, making it the least energy-efficient.
+
+- **IoT Suitability:** RECTANGLE was purpose-designed for IoT — ultra-small gate count, low energy, bit-slice parallelism. LED excels in high-security IoT applications (smart cards, medical implants) where security margin matters more than speed. AES requires hardware acceleration (AES-NI, ESP32 crypto module) to be practical on constrained IoT devices.
+
+---
+
 ## Project Structure
 
 ```

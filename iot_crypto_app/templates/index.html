@@ -491,18 +491,28 @@ footer { text-align: center; color: var(--text-dim); font-size: 0.75rem; padding
       </div>
 
       <h6 class="mt-4" style="color:var(--purple);">Decision Matrix</h6>
+      <p class="text-muted" style="font-size:0.85rem;">Ratings based on actual benchmark data from Raspberry Pi (64B &times; 100 rounds).</p>
       <table class="table table-dark table-sm security-table">
-        <thead><tr><th>Criterion</th><th class="rect-color">RECTANGLE-80</th><th class="led-color">LED-64/128</th><th class="aes-color">AES-128</th></tr></thead>
+        <thead><tr><th>Criterion</th><th class="rect-color">RECTANGLE-80</th><th class="led-color">LED-64/128</th><th class="aes-color">AES-128</th><th style="color:var(--purple)">Justification</th></tr></thead>
         <tbody>
-          <tr><td>Speed (SW)</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9734;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td></tr>
-          <tr><td>Speed (HW)</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td></tr>
-          <tr><td>Memory / Code Size</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td></tr>
-          <tr><td>Security Level</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td></tr>
-          <tr><td>Security Margin</td><td>&#9733;&#9733;&#9734;&#9734;&#9734; (44%)</td><td>&#9733;&#9733;&#9733;&#9733;&#9734; (67%)</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (60%)</td></tr>
-          <tr><td>Standardisation</td><td>&#9733;&#9733;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td></tr>
-          <tr><td>SCA Resistance</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (needs masking)</td></tr>
-          <tr><td>Energy Efficiency</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td></tr>
-          <tr><td>IoT Suitability</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (needs HW accel)</td></tr>
+          <tr><td>Speed (SW)</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9734;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">AES: 31 us/block (C library). RECTANGLE: 7,422 us. LED: 53,470 us &mdash; 7&times; slower due to 48 rounds with MDS matrix.</td></tr>
+          <tr><td>Speed (HW)</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">RECTANGLE bit-slice = zero-cost rotations in FPGA/ASIC. AES has AES-NI. LED MDS requires 4-bit multipliers.</td></tr>
+          <tr><td>Memory / Code Size</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">RECTANGLE: 461B RAM, ~1,600 GE. AES: 439B RAM but 256-entry S-box. LED: 759B &mdash; highest due to MDS state.</td></tr>
+          <tr><td>Security Level</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">AES: 128-bit key + 128-bit block (NIST). LED: 128-bit key, 64-bit block. RECTANGLE: only 80-bit key.</td></tr>
+          <tr><td>Security Margin</td><td>&#9733;&#9733;&#9734;&#9734;&#9734; (44%)</td><td>&#9733;&#9733;&#9733;&#9733;&#9734; (67%)</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (60%)</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">LED: best attack breaks 16/48 rounds. AES: 7/10 rounds. RECTANGLE: 14/25 rounds &mdash; lowest margin.</td></tr>
+          <tr><td>Standardisation</td><td>&#9733;&#9733;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">AES: NIST/ISO global standard. LED: peer-reviewed, academic. RECTANGLE: academic, no formal standard.</td></tr>
+          <tr><td>SCA Resistance</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (needs masking)</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">LED PRESENT S-box designed for SCA resistance. RECTANGLE bit-slice resists timing attacks. AES needs masking.</td></tr>
+          <tr><td>Energy Efficiency</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9734;&#9734;&#9734;</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">AES: 0.0016 mJ. RECTANGLE: 0.74 mJ. LED: 5.35 mJ &mdash; 3,300&times; more than AES, 7&times; more than RECTANGLE.</td></tr>
+          <tr><td>IoT Suitability</td><td>&#9733;&#9733;&#9733;&#9733;&#9733;</td><td>&#9733;&#9733;&#9733;&#9733;&#9734;</td><td>&#9733;&#9733;&#9733;&#9734;&#9734; (needs HW accel)</td>
+            <td style="font-size:0.8rem;color:var(--text-dim)">RECTANGLE: purpose-built for IoT (~1,600 GE). LED: high-security IoT (smart cards, medical). AES: needs HW accel.</td></tr>
         </tbody>
       </table>
     </div>
